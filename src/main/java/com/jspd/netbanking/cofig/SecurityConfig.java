@@ -1,0 +1,23 @@
+package com.jspd.netbanking.cofig;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+	
+	String[] swaggerPaths= {"/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/webjars/**"};
+	
+	@Bean
+	SecurityFilterChain chain(HttpSecurity httpSecurity) throws Exception {
+		return httpSecurity
+				.authorizeHttpRequests(x->x.requestMatchers(swaggerPaths).permitAll()
+						.requestMatchers("/api/v1/auth/**").permitAll().anyRequest().authenticated())
+				.csrf(x->x.disable())
+				.formLogin(x->x.disable()).httpBasic(x->x.disable()).build();
+	}
+}
