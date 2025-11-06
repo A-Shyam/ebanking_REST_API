@@ -2,13 +2,14 @@ package com.jspd.netbanking.service;
 
 import java.security.SecureRandom;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.jspd.netbanking.dto.ResponseDto;
 import com.jspd.netbanking.dto.UserDto;
-import com.jspd.netbanking.entity.TempUser;
-import com.jspd.netbanking.repository.TempUserRepo;
+
+import com.jspd.netbanking.exception.DataExistsException;
+import com.jspd.netbanking.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,21 +17,33 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService{
 
-	final TempUserRepo tempUserRepo;
+	private final RedisService redisService;
+	private final UserRepository userRepository;
 	
-	@Override
-	public ResponseEntity<TempUser> register(UserDto userDto) {
-		TempUser tempUser=new TempUser(userDto.getName(), userDto.getEmail(), 
-				userDto.getMobile(), userDto.getDob(), 
-				userDto.getPassword(), userDto.getRole(), new SecureRandom().nextInt(1000,10000));
-		tempUserRepo.save(tempUser);
-		return ResponseEntity.status(201).body(tempUser); 
+	public ResponseEntity<ResponseDto> register(UserDto dto) {
+		if (redisService.fetchUserDto(dto.getEmail()) == null) {
+			if (!userRepository.existsByEmailOrMobile(dto.getEmail(), dto.getMobile())) {
+				int otp = new SecureRandom().nextInt(1000, 10000);
+				redisService.saveUserDto(dto);
+				redisService.saveUserOtp(dto.getEmail(), otp);
+				return ResponseEntity.status(201).body(new ResponseDto("Otp Sent Verify", dto));
+			} else {
+				throw new DataExistsException(
+						"Account Already Exists with " + dto.getEmail() + " or " + dto.getMobile());
+			}
+		} else {
+			throw new DataExistsException(dto.getEmail() + " is Already being Verified if fails try after 15 mins");
+		}
 	}
 
 	@Override
-	public ResponseEntity<TempUser> fetch(String email) {
-		return ResponseEntity.status(200).body(tempUserRepo.findById(email).get());
+	public String check(String email) {
+		int a = redisService.fetchOtp(email);
+		UserDto b = redisService.fetchUserDto(email);
+		return "" + a + " ------ " + b;
 	}
+
+
 
 	
 	

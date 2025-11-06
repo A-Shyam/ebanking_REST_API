@@ -8,8 +8,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.jspd.netbanking.dto.ResponseDto;
 import com.jspd.netbanking.dto.UserDto;
-import com.jspd.netbanking.entity.TempUser;
+
 import com.jspd.netbanking.service.UserService;
 
 import jakarta.validation.Valid;
@@ -23,12 +24,14 @@ public class AuthController {
 	private final UserService userService;
 
 	@PostMapping("/register")
-	public ResponseEntity<TempUser> saveUser(@RequestBody @Valid UserDto userDto) {
+	public ResponseEntity<ResponseDto> saveUser(@RequestBody @Valid UserDto userDto) {
 		return userService.register(userDto);
 	}
 	
-	@GetMapping("/verify/{email}")
-	public ResponseEntity<TempUser> fetch(@PathVariable String email) {
-		return userService.fetch(email);
+	@GetMapping("/check/{email}")
+	public String check(@PathVariable String email) {
+		return userService.check(email);
 	}
+	
+	
 }
